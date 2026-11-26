@@ -1,0 +1,251 @@
+base_player_stats:
+  start_room: room.square
+  respawn_room: room.temple
+  hp: 100
+  respawn_hp_ratio: 0.5
+  damage: 8
+
+rooms:
+
+  room.square:
+    name: "Village Square"
+    description: "A bustling square with cobblestone paths. A guard keeps watch near the well."
+    exits:
+      north: room.bakery
+      east: room.tavern
+      west: room.shop
+      south: room.well
+    spawns:
+      npc.guard: 1
+      item.ale: 1
+
+  room.temple:
+    name: "Village Temple"
+    description: "A tranquil stone temple bathed in warm candlelight. A sacred fountain restores fallen adventurers."
+    exits:
+      north: room.tavern
+      west: room.well
+
+  room.bakery:
+    name: "Village Bakery"
+    description: "A warm bakery filled with the scent of fresh bread."
+    exits:
+      south: room.square
+      north: room.mill
+    spawns:
+      npc.baker: 1
+      item.bread: 1
+
+  room.mill:
+    name: "Old Mill"
+    description: "A creaking windmill. Sacks of flour lie too heavy to lift."
+    exits:
+      south: room.bakery
+      east: room.forest_path
+    spawns:
+      item.flour: 1
+
+  room.forest_path:
+    name: "Forest Path"
+    description: "A narrow dirt path shaded by tall oaks. Something rustles ahead."
+    exits:
+      west: room.mill
+      east: room.forest_clearing
+
+  room.forest_clearing:
+    name: "Forest Clearing"
+    description: "Sunlight breaks through the canopy. A goblin guards a patch of herbs."
+    exits:
+      west: room.forest_path
+      south: room.cave
+    spawns:
+      npc.goblin: 1
+      item.herbs: 1
+
+  room.cave:
+    name: "Dark Cave"
+    description: "A damp cave echoing with squeaks. Eyes glint in the dark."
+    exits:
+      north: room.forest_clearing
+      south: room.tavern
+    spawns:
+      npc.rat: 2
+
+  room.tavern:
+    name: "The Prancing Pony"
+    description: "A cozy tavern filled with warmth, laughter and the smell of ale."
+    exits:
+      west: room.square
+      north: room.cave
+      south: room.temple
+    spawns:
+      npc.innkeeper: 1
+      item.ale: 1
+
+  room.shop:
+    name: "General Store"
+    description: "Shelves lined with goods and supplies. A merchant watches you closely."
+    exits:
+      east: room.square
+    spawns:
+      npc.merchant: 1
+      item.crates: 1
+
+  room.well:
+    name: "Old Well"
+    description: "A mossy well. Something metallic shines at the bottom."
+    exits:
+      north: room.square
+      east: room.temple
+    spawns:
+      item.sword: 1
+
+
+items:
+  item.bread:
+    name: "Crusty Bread"
+    description: "A hearty loaf that restores 10 HP."
+    obtainable: true
+    heal: 10
+
+  item.ale:
+    name: "Frothy Ale"
+    description: "A refreshing drink that restores 5 HP. The innkeeper's pride."
+    obtainable: true
+    heal: 5
+    respawn_delay_ms: 30000
+
+  item.herbs:
+    name: "Healing Herbs"
+    description: "Fragrant green herbs. The merchant is looking for these."
+    obtainable: true
+    respawn_delay_ms: 20000
+
+  item.sword:
+    name: "Rusty Sword"
+    description: "Old but still sharp. Adds 5 damage in combat."
+    obtainable: true
+    damage: 5
+
+  item.gold_coin:
+    name: "Gold Coin"
+    description: "A shiny coin. Currency of the realm."
+    obtainable: true
+
+  item.flour:
+    name: "Bag of Flour"
+    description: "Far too heavy to carry. Pure decoration."
+    obtainable: false
+
+  item.crates:
+    name: "Stack of Crates"
+    description: "Merchant crates. Not for sale, not for taking."
+    obtainable: false
+
+npcs:
+
+  npc.guard:
+    name: "Village Guard"
+    description: "A stern-looking guard watching over the square."
+    role: quest_giver
+    hostile: false
+    dialogue:
+      - "Stay safe, traveler."
+      - "A goblin has been raiding the forest clearing. Someone should deal with it."
+      - "An ale from the Pony would sit well, but I cannot leave my post."
+    quests: [defeat_goblin, deliver_ale]
+    stats:
+      hp: 30
+
+  npc.baker:
+    name: "Village Baker"
+    description: "A flour-dusted baker with a warm smile."
+    role: dialogue
+    hostile: false
+    dialogue:
+      - "Fresh bread, still warm from the oven!"
+      - "The mill to the north supplies all my flour."
+    stats:
+      hp: 20
+
+  npc.merchant:
+    name: "Shop Keeper"
+    description: "A friendly merchant eager to trade."
+    role: merchant
+    hostile: false
+    dialogue:
+      - "Welcome to my shop!"
+      - "I pay good gold for healing herbs from the forest."
+    quests: [fetch_herbs]
+    stats:
+      hp: 15
+
+  npc.innkeeper:
+    name: "Innkeeper Berta"
+    description: "A cheerful woman polishing mugs behind the counter."
+    role: quest_giver
+    hostile: false
+    dialogue:
+      - "Sit down, have an ale!"
+      - "The cave behind my tavern is crawling with rats. Do something about it!"
+    quests: [clear_the_cellar]
+    stats:
+      hp: 15
+
+  npc.goblin:
+    name: "Sneaky Goblin"
+    description: "A wiry goblin clutching a jagged dagger. It looks fast and MEAN."
+    role: enemy
+    hostile: true
+    dialogue:
+      - "Grrr! My herbs! Mine!"
+    stats:
+      hp: 30
+      attack: 18
+      defense: 2
+    respawn_delay_ms: 60000
+
+  npc.rat:
+    name: "Cave Rat"
+    description: "A fat rat with mean little teeth."
+    role: enemy
+    hostile: true
+    dialogue:
+      - "Squeak!"
+    stats:
+      hp: 12
+      attack: 4
+      defense: 0
+    respawn_delay_ms: 45000
+
+quests:
+  fetch_herbs:
+    name: "Herbal Remedies"
+    description: "Collect 2 healing herbs from the forest clearing and bring them to the merchant."
+    objectives:
+      item.herbs: 2
+    reward:
+      item.gold_coin: 2
+
+  defeat_goblin:
+    name: "Goblin Trouble"
+    description: "Defeat the goblin terrorizing the forest clearing."
+    objectives:
+      npc.goblin: 1
+    reward:
+      item.gold_coin: 1
+
+  deliver_ale:
+    name: "A Thirsty Guard"
+    description: "Fetch a frothy ale from the tavern and bring it to the village guard."
+    objectives:
+      item.ale: 1
+    reward:
+      item.gold_coin: 1
+
+  clear_the_cellar:
+    name: "Rats in the Tavern's Back"
+    description: "Slay the 2 cave rats nesting behind the tavern."
+    prerequisites: [defeat_goblin]
+    objectives:
+      npc.rat: 2

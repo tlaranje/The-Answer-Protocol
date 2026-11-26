@@ -1,0 +1,63 @@
+base_player_stats:
+  start_room: room.alpha
+  respawn_room: room.beta
+  hp: 100
+  respawn_hp_ratio: 0.5
+  damage: 8
+
+rooms:
+  room.alpha:
+    name: "Alpha Camp"
+    description: "A lonely campfire."
+    exits:
+      north: room.void
+      east: room.beta
+      west: room.gamma
+    spawns:
+      item.torch: 1
+
+  room.beta:
+    name: "Beta Meadow"
+    description: "Tall grass, tall silence."
+    exits:
+      west: room.alpha
+    spawns:
+      item.ghost: 1
+      npc.phantom: 1
+
+  room.gamma:
+    name: "Gamma Cliff"
+    description: "A windy cliff edge."
+    exits:
+      north: room.beta
+    spawns:
+      npc.brave: 1
+
+items:
+  item.torch:
+    name: "Bright Torch"
+    description: "It burns, at least."
+    obtainable: true
+
+npcs:
+  npc.brave:
+    name: "Brave Scout"
+    description: "He claims to have seen a dragon."
+    role: dialogue
+    hostile: false
+    dialogue:
+      - "I saw a dragon once. Really."
+    quests: [mystery_quest]
+    stats:
+      hp: 10
+
+quests:
+  broken_quest:
+    name: "The Impossible Errand"
+    description: "This quest cannot possibly be completed."
+    objectives:
+      item.nothing: 3
+      npc.dragon: 1
+    prerequisites: [ghost_quest]
+    reward:
+      item.ghost: 1
