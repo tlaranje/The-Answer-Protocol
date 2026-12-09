@@ -1,0 +1,45 @@
+[2026-12-09 15:18:35.510] INFO [SERVER] Server is listening on 127.0.0.2:4242...
+[2026-12-09 15:18:35.510] DEBUG [DEBUG] Global actor started
+[2026-12-09 15:18:35.510] DEBUG [DEBUG] Auth actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.mill actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.tavern actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.well actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.cave actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.forest_clearing actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.square actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.temple actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.bakery actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.forest_path actor started
+[2026-12-09 15:18:35.511] DEBUG [DEBUG] Room room.shop actor started
+[2026-12-09 15:18:54.819] INFO [CONNECTION] New TCP connection established from 127.0.0.1:44538 action=connect ip=127.0.0.1:44538
+[2026-12-09 15:18:54.820] INFO [WIRE] -> 127.0.0.1:44538 OK hello proto=1 ip=127.0.0.1:44538 line=OK hello proto=1
+[2026-12-09 15:18:54.820] INFO [COMMAND] Client 127.0.0.1:44538 sent CONNECT player1 args=player1 command=CONNECT ip=127.0.0.1:44538
+[2026-12-09 15:18:54.820] INFO [CONNECTION] Client 127.0.0.1:44538 successfully authenticated as 'player1' action=auth_success ip=127.0.0.1:44538 player=player1
+[2026-12-09 15:18:54.820] INFO [WIRE] -> 127.0.0.1:44538 OK connected ip=127.0.0.1:44538 line=OK connected player=player1
+[2026-12-09 15:18:54.821] INFO [GLOBAL] Global registry : player 'player1' joined (total online:1) action=player_join online_count=1 player=player1
+[2026-12-09 15:18:54.823] INFO [WORLD] Player 'player1' entered room 'room.square' action=presence_enter player=player1 room=room.square
+[2026-12-09 15:18:54.845] INFO [WIRE] -> 127.0.0.1:44538 EVT STATS players=1 ip=127.0.0.1:44538 line=EVT STATS players=1 player=player1
+[2026-12-09 15:18:54.845] INFO [COMMAND] Player 'player1' queried LOOK in room 'room.square' command=LOOK player=player1 room=room.square
+[2026-12-09 15:18:54.845] INFO [WIRE] -> 127.0.0.1:44538 OK {"hostile_npcs":[],"items":["item.ale"],"npcs":["npc.guard"],"players":["player1"],"room":{"description":"A bustling square with cobblestone paths. A guard keeps watch near the well.","exits":{"east":"room.tavern","north":"room.bakery","south":"room.well","west":"room.shop"},"id":"room.square","name":"Village Square"}} ip=127.0.0.1:44538 line=OK {"hostile_npcs":[],"items":["item.ale"],"npcs":["npc.guard"],"players":["player1"],"room":{"description":"A bustling square with cobblestone paths. A guard keeps watch near the well.","exits":{"east":"room.tavern","north":"room.bakery","south":"room.well","west":"room.shop"},"id":"room.square","name":"Village Square"}} player=player1
+[2026-12-09 15:18:54.846] INFO [QUEST] Player 'player1' queried QUESTS list command=QUESTS player=player1
+[2026-12-09 15:18:54.846] INFO [WIRE] -> 127.0.0.1:44538 OK [] ip=127.0.0.1:44538 line=OK [] player=player1
+[2026-12-09 15:18:54.846] INFO [WIRE] -> 127.0.0.1:44538 OK PLAYERS ["player1"] ip=127.0.0.1:44538 line=OK PLAYERS ["player1"] player=player1
+[2026-12-09 15:19:19.561] INFO [COMMAND] Client executed QUIT command=QUIT
+[2026-12-09 15:19:19.561] INFO [WIRE] -> 127.0.0.1:44538 OK bye ip=127.0.0.1:44538 line=OK bye player=player1
+[2026-12-09 15:19:19.561] INFO [CONNECTION] Player 'player1' disconnected (127.0.0.1:44538) , cleaning up session state action=disconnect ip=127.0.0.1:44538 player=player1
+[2026-12-09 15:19:19.561] INFO [WORLD] Player 'player1' left room 'room.square' action=presence_leave player=player1 room=room.square
+[2026-12-09 15:19:19.561] INFO [AUTH] Player 'player1' disconnected , state saved offline action=auth_save_state player=player1
+[2026-12-09 15:19:19.561] INFO [GLOBAL] Global registry : player 'player1' left (total online:0) action=player_leave online_count=0 player=player1
+
+
+
+
+
+
+
+
+
+
+
+
+

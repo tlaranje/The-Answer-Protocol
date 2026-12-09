@@ -5,17 +5,14 @@ edition = "2024"
 
 [dependencies]
 eframe = "0.36.0"
-chrono = "0.4.45"
 owo-colors = "4.4.0"
 tokio = { version = "1.53.1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "time"] }
 serde = { version = "1.0", features = ["derive"] }
-yaml_serde = "0.10"
-validator = { version = "0.21.0", features = ["derive"] }
 clap = { version = "4.6.6", features = ["derive"] }
 serde_json = "1.0.151"
-serde_with = "3.22.0"
-ahash = { version = "0.8.12", features = ["serde"] }
 rustyline-async = "0.4.9"
+chrono = "0.4.45"
+colored = "3.1.1"
 
 [[bin]]
 name = "server"

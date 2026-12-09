@@ -1,126 +1,148 @@
-use ahash::{HashMap, HashMapExt};
+use std::fmt::format;
+use std::net::{IpAddr, TcpListener, TcpStream};
+use std::io::{Write, Result, BufRead, BufReader};
+use std::sync::{Arc, Mutex};
+use std::process::{exit};
 use clap::Parser;
-use ft_tap::server::actors::*;
-use ft_tap::server::clis::*;
-use ft_tap::server::consts::*;
-use ft_tap::server::logger::*;
-use ft_tap::server::schemas::*;
-use ft_tap::server::world::*;
-use ft_tap::*;
-use std::env;
-use tokio::io::AsyncWriteExt;
-use tokio::net::TcpListener;
-use tokio::sync::mpsc::unbounded_channel;
-use tokio::time::Instant;
+use std::thread;
+use colored::Colorize;
+use chrono::Local;
 
-#[tokio::main]
-async fn main() {
-    let config = cli_unwrap!(Cli::parse());
-    let log_rx = init_logger(config.log_format);
-    tokio::spawn(async move {
-        log_actor(log_rx).await;
-    });
+#[derive(Parser)]
+struct Cli {
+    #[arg(long)]
+    ip: IpAddr,
+    #[arg(long)]
+    port: u16,
+}
 
-    let world_file = WorldFile::load(&config);
-    let mut refs = NamesRef {
-        items: HashMap::new(),
-        npcs: HashMap::new(),
-        quests: HashMap::new(),
+struct Player {
+    player_id: String,
+    name: String,
+}
+
+struct Room {
+    name: String,
+}
+
+struct Game {
+    players: Vec<Player>,
+    rooms: Vec<Room>,
+}
+
+impl Game {
+    fn new() -> Self {
+        Self {
+            players: Vec::new(),
+            rooms: Vec::new(),
+        }
+    }
+}
+
+fn log(msg: String, log_type: &str, event_type: &str) {
+    let start = "❯".bright_black().bold();
+    let time_sep = "∶".bright_black().bold();
+    let dot = "•".bright_black().bold();
+    let arrow = "▸".bright_black().bold();
+
+    let log_type = match log_type {
+        "WARN" => log_type.yellow().bold(),
+        "ERROR" => log_type.red().bold(),
+        _ => log_type.green().bold(),
     };
-    for (id, item) in &world_file.items {
-        let suffix = id.strip_prefix("item.").unwrap_or(id).to_string();
-        if item.obtainable {
-            refs.items
-                .insert(item.name.to_string().to_lowercase(), id.to_string());
-            refs.items.insert(suffix, id.to_string());
-        } else {
-            refs.items.insert(id.to_string(), "".to_string());
-            refs.items.insert(suffix, "".to_string());
-        }
-    }
-    for (id, npc) in &world_file.npcs {
-        let suffix = id.strip_prefix("npc.").unwrap_or(id).to_string();
-        refs.npcs
-            .insert(npc.name.to_string().to_lowercase(), id.to_string());
-        refs.npcs.insert(suffix, id.to_string());
-    }
-    for (id, quest) in &world_file.quests {
-        refs.quests
-            .insert(quest.name.to_string().to_lowercase(), id.to_string());
-    }
-    let _ = NAMES_REFS.set(refs);
-    let _ = WORLD_FILE.set(world_file);
 
-    let addr_str = format!("{}:{}", config.host, config.port);
-    match TcpListener::bind(&addr_str).await {
-        Ok(listener) => {
-            omlog!(
-                INFO server
-                [Server is listening on ({addr_str}"...")]
-            );
-            let (g_tx, g_rx) = unbounded_channel::<Request>();
-            let (a_tx, a_rx) = unbounded_channel::<Request>();
-            let mut txs = Transmitters {
-                auth: a_tx,
-                global: g_tx,
-                rooms: HashMap::new(),
-            };
+    let event_type = match event_type {
+        "DEBUG" => event_type.purple().bold(),
+        _ => event_type.cyan().bold(),
+    };
 
-            tokio::spawn(async move {
-                global_actor(g_rx).await;
-            });
-            tokio::spawn(async move {
-                auth_actor(a_rx).await;
-            });
-            for id in WORLD_FILE.get().unwrap().rooms.keys() {
-                let (tx, rx) = unbounded_channel::<Request>();
-                tokio::spawn(async move {
-                    room_actor(rx, id).await;
-                });
-                txs.rooms.insert(id, tx);
+    let now = Local::now().format("%H:%M:%S").to_string().bright_black().bold();
+
+    println!("{start} {now} {time_sep} {log_type} {dot} {event_type} {arrow} {msg}");
+}
+
+fn send(reader: &mut BufReader<TcpStream>, id: u64, msg: &str) -> Result<()> {
+    //log(id, "->", msg, "INFO");
+    writeln!(reader.get_mut(), "{msg}")
+}
+
+fn client(stream: TcpStream, id: u64, game: Arc<Mutex<Game>>) -> Result<()> {
+    let mut reader = BufReader::new(stream);
+    let mut authenticated = false;
+    let mut line = String::new();
+
+    let result: Result<()> = (|| {
+        writeln!(reader.get_mut(), "OK hello proto=1")?;
+        println!("OK hello proto=1");
+
+        loop {
+            line.clear();
+            if reader.read_line(&mut line)? == 0 {
+                break;
             }
-            let _ = TXS.set(txs);
-            let mut timer = Instant::now();
-            let mut connect_count: HashMap<String, u32> = HashMap::new();
-            loop {
-                if timer.elapsed().as_secs() >= 5 {
-                    connect_count.clear();
-                    timer = Instant::now();
+
+            let command = line.trim();
+
+            if command.eq_ignore_ascii_case("QUIT") {
+                break;
+            }
+
+            if !authenticated {
+                let Some(name) = command.strip_prefix("CONNECT ").map(str::trim) else {
+                    writeln!(reader.get_mut(), "ERR expected CONNECT <name>")?;
+                    continue;
+                };
+
+                if name.is_empty() {
+                    writeln!(reader.get_mut(), "ERR name cannot be empty")?;
+                    continue;
                 }
-                match listener.accept().await {
-                    Ok((mut stream, client_addr)) => {
-                        let _ = stream.set_nodelay(true);
-                        omlog!(INFO connection [New TCP connection established from {client_addr}] { "ip": client_addr.to_string(), "action": "connect" });
-                        let client_addr_str = client_addr.ip().to_string();
-                        let count = *connect_count.get(&client_addr_str).unwrap_or(&0);
-                        if count >= 500 {
-                            omlog!(WARN abuse [Potential reconnection spam detected "(connection >= 100/s)"] { "reason": "rapid_connections" });
-                            omw!(Txt (stream) <-- OK hello (proto=1));
-                            omw!(Err (stream) <-- ERR_TOO_MANY_REQUESTS);
-                            omlog!(INFO wire [-> {client_addr} ("OK hello proto=1") (" | ") ("ERR 429 TOO_MANY_REQUESTS")] { "ip": client_addr.to_string(), "line": "OK hello proto=1 | ERR 429 TOO_MANY_REQUESTS" });
-                            continue;
-                        }
-                        connect_count.insert(client_addr_str, count + 1);
-                        tokio::spawn(async move {
-                            player_actor(stream, client_addr).await;
-                        });
-                    }
-                    Err(error) => {
-                        omlog!(ERROR error [Connection accept failed: {error}]);
-                    }
-                }
+
+                game.lock()
+                    .map_err(|_| std::io::Error::other("game mutex poisoned"))?
+                    .players
+                    .push(Player {
+                        player_id: id.to_string(),
+                        name: name.to_string(),
+                    });
+
+                authenticated = true;
+                writeln!(reader.get_mut(), "OK connected {name}")?;
+            } else {
+                writeln!(reader.get_mut(), "ERR command not implemented")?;
             }
         }
-        Err(error) => {
-            let host = &config.host;
-            let host_from = &config.host_from;
-            let port = &config.port;
-            let port_from = &config.port_from;
-            omlog_sync!(
-                ERROR error
-                [Listening failed ("(host='" {host} "'" {host_from} ", port='" {port} "'" {port_from} "):") {error}]
-            );
-            std::process::exit(1);
-        }
+
+        Ok(())
+    })();
+
+    if authenticated {
+        writeln!(reader.get_mut(), "OK authenticated")?;
+        game.lock()
+            .map_err(|_| std::io::Error::other("game mutex poisoned"))?
+            .players
+            .retain(|player| player.player_id != id.to_string());
     }
+
+    result
+}
+
+fn main() -> Result<()> {
+    let cli = Cli::parse();
+    let game = Arc::new(Mutex::new(Game::new()));
+    let listener = if let Ok(listener) = TcpListener::bind(format!("{}:{}", cli.ip, cli.port)) {
+        log(format!("Server is listening on {}:{}", cli.ip, cli.port), "INFO", "SERVER");
+        listener
+    } else {
+        eprintln!("Failed to bind to address {}", format!("{}:{}", cli.ip, cli.port));
+        log(format!("Failed to bind to address {}", format!("{}:{}", cli.ip, cli.port)), "ERROR", "SERVER");
+        exit(1);
+    };
+
+    for (id, stream) in (0u64..).zip(listener.incoming()) {
+        let Ok(stream) = stream else { continue };
+        let game = Arc::clone(&game);
+        thread::spawn(move || client(stream, id, game));
+    }
+    Ok(())
 }
