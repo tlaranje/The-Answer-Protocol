@@ -73,7 +73,7 @@ fn client(stream: TcpStream, id: u64, game: Arc<Mutex<Game>>) -> Result<()> {
 
     let result: Result<()> = (|| {
         writeln!(reader.get_mut(), "OK hello proto=1")?;
-        println!("OK hello proto=1");
+        log(format!("OK hello proto=1"), "INFO", "WIRE");
 
         loop {
             line.clear();
@@ -107,6 +107,7 @@ fn client(stream: TcpStream, id: u64, game: Arc<Mutex<Game>>) -> Result<()> {
                     });
 
                 authenticated = true;
+                log(format!("Client {} successfully authenticated as '{}'", id, name), "INFO", "CONNECTION");
                 writeln!(reader.get_mut(), "OK connected {name}")?;
             } else {
                 writeln!(reader.get_mut(), "ERR command not implemented")?;
@@ -134,7 +135,6 @@ fn main() -> Result<()> {
         log(format!("Server is listening on {}:{}", cli.ip, cli.port), "INFO", "SERVER");
         listener
     } else {
-        eprintln!("Failed to bind to address {}", format!("{}:{}", cli.ip, cli.port));
         log(format!("Failed to bind to address {}", format!("{}:{}", cli.ip, cli.port)), "ERROR", "SERVER");
         exit(1);
     };
